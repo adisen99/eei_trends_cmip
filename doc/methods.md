@@ -11,7 +11,7 @@
 | UKCM2-0-LL | r1–5i1p1f1 | `/g/data/ib12/replicas/MIP-DRS7/CMIP7/CMIP/UKNCSP/` |
 | UKCM2a-0-HH | r1i1p1f1 | `/g/data/ib12/replicas/MIP-DRS7/CMIP7/CMIP/UKNCSP/` |
 
-Variables: `hus`, `hur`, `ta`. The exact dataset versions used are listed in `data/cmip7_amip_inventory.csv`
+Variables: `hus`, `hur`, `ta`. The exact dataset versions used are listed in `doc/cmip7_amip_inventory.csv`
 (the latest version found at the time of processing). The NCI errata notice of 8 Dec 2026 (FGOALS-g3-5; EC-Earth3-ESM-1-1
 r4i1p1f1) does not affect any dataset used here.
 
