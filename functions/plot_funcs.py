@@ -366,3 +366,74 @@ def exceedance(values, grid):
     v = np.asarray(values, float)
     v = v[np.isfinite(v)]
     return (v[:, None] >= np.asarray(grid)[None]).mean(0)
+
+
+
+
+
+
+# ======================================================================
+# water vapour trend profiles (CERESMIP / EEI project)
+# ======================================================================
+WV_MODEL_COLORS = {
+    'ACCESS-ESM1-6': '#0072B2',
+    'CanESM5-1':     '#D55E00',
+    'UKCM2-0-LL':    '#009E73',
+    'UKCM2a-0-HH':   '#CC79A7',
+}
+WV_OBS_STYLE = {
+    'ERA5':   dict(color='k',    ls='-',  lw=2.4),
+    'MERRA2': dict(color='0.45', ls='--', lw=2.4),
+}
+WV_VAR_LABEL = {
+    'hus_pct': 'q trend (% decade$^{-1}$)',
+    'hus_gkg': 'q trend (g kg$^{-1}$ decade$^{-1}$)',
+    'hur':     'RH trend (%-pts decade$^{-1}$)',
+    'hur_w':   'RH$_{\\rm water}$ trend (%-pts decade$^{-1}$)',
+    'ta':      'T trend (K decade$^{-1}$)',
+}
+WV_REGION_LABEL = {'global': 'Global mean', 'tropics': 'Tropical mean (30°S–30°N)'}
+
+
+def plot_wv_trend_profiles(mod_tr, obs_tr, variables=('hus_pct', 'hur', 'hur_w'),
+                           regions=('global', 'tropics'), ptop=100, obs_labels=None,
+                           title=None):
+    """Rows = regions, cols = variables. Models: ensemble mean + member range (shaded).
+    mod_tr: {model: Dataset(member, region, plev)}; obs_tr: {name: Dataset(region, plev)}."""
+    obs_labels = obs_labels or {}
+    nr, nc = len(regions), len(variables)
+    fig, axes = plt.subplots(nr, nc, figsize=(3.7 * nc, 4.3 * nr), sharey=True, squeeze=False)
+    yt = [p for p in (1000, 850, 700, 500, 400, 300, 200, 150, 100, 70, 50, 30, 10) if p >= ptop]
+    letters = 'abcdefghijklmnop'
+    for i, reg in enumerate(regions):
+        for j, v in enumerate(variables):
+            ax = plot_decorator(axes[i, j])
+            for m, tr in mod_tr.items():
+                d = tr[v].sel(region=reg).sortby('plev', ascending=False).sel(plev=slice(None, ptop))
+                c, n = WV_MODEL_COLORS.get(m, 'tab:gray'), d.sizes['member']
+                if n > 1:
+                    ax.fill_betweenx(d.plev, d.min('member'), d.max('member'),
+                                     color=c, alpha=0.18, lw=0)
+                ax.plot(d.mean('member'), d.plev, color=c, lw=1.8, label=f'{m} (n={n})')
+            for o, tr in obs_tr.items():
+                d = tr[v].sel(region=reg).sortby('plev', ascending=False).sel(plev=slice(None, ptop))
+                ax.plot(d, d.plev, label=obs_labels.get(o, o), **WV_OBS_STYLE.get(o, {}))
+            ax.axvline(0, color='0.6', lw=0.8, zorder=0)
+            ax.set_yscale('log')
+            ax.set_ylim(1000, ptop)
+            ax.set_yticks(yt)
+            ax.set_yticklabels([str(p) for p in yt])
+            ax.minorticks_off()
+            if j == 0:
+                ax.set_ylabel(f'{WV_REGION_LABEL.get(reg, reg)}\nPressure (hPa)')
+            if i == nr - 1:
+                ax.set_xlabel(WV_VAR_LABEL.get(v, v))
+            ax.text(0.02, 0.98, letters[i * nc + j], transform=ax.transAxes,
+                    fontweight='bold', va='top')
+    h, l = axes[0, 0].get_legend_handles_labels()
+    fig.legend(h, l, loc='lower center', ncol=min(len(l), 3), frameon=False,
+               bbox_to_anchor=(0.5, -0.02 - 0.03 * ((len(l) - 1) // 3)))
+    if title:
+        fig.suptitle(title, y=1.0)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    return fig, axes
